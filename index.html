@@ -507,6 +507,45 @@
       font-size: 0.78rem;
       color: var(--caption);
     }
+    .key-input-wrap {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .key-input-wrap input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 20px;
+      font-size: 0.95rem;
+      color: var(--text);
+      outline: none;
+      width: 260px;
+      font-family: inherit;
+      letter-spacing: 0.04em;
+      transition: border-color 0.15s;
+    }
+    .key-input-wrap input:focus { border-color: var(--teal); }
+    .key-input-wrap button {
+      background: var(--teal);
+      color: #000;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 13px 24px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .key-input-wrap button:hover { background: var(--teal-dim); }
+    #key-error {
+      color: #f87171;
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+    }
 
     /* ── Footer ── */
     footer {
@@ -742,13 +781,24 @@
   <div class="container">
     <h2>Ready to see what's on your drive?</h2>
     <p>Free during the beta. macOS 13 or later required.</p>
-    <a href="/SessionSweep-beta.dmg" class="btn-primary" style="display:inline-flex;">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M8 1v9M4 7l4 4 4-4M2 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      Download SessionSweep Beta
-    </a>
-    <p class="download-meta">macOS 13 Ventura or later &nbsp;·&nbsp; Apple Silicon + Intel &nbsp;·&nbsp; Free</p>
+    <div id="key-gate">
+      <div class="key-input-wrap">
+        <input id="beta-key" type="text" placeholder="Enter beta key" autocomplete="off" spellcheck="false" />
+        <button onclick="unlockBeta()">Unlock</button>
+      </div>
+      <p id="key-error" style="display:none;">Invalid key. Check with your contact at SessionSweep.</p>
+      <p class="download-meta">Have a beta key? Enter it above to unlock the download.</p>
+    </div>
+
+    <div id="download-unlocked" style="display:none;">
+      <a href="https://github.com/hernk1-ai/sessionsweep/releases/download/v0.1/SessionSweep-beta.dmg" class="btn-primary" style="display:inline-flex;">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M8 1v9M4 7l4 4 4-4M2 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Download SessionSweep Beta
+      </a>
+      <p class="download-meta">macOS 13 Ventura or later &nbsp;·&nbsp; Apple Silicon + Intel &nbsp;·&nbsp; Free</p>
+    </div>
   </div>
 </section>
 
@@ -773,6 +823,32 @@
     e.target.style.display = 'none';
     document.getElementById('email-confirm').style.display = 'block';
   }
+
+  function unlockBeta() {
+    const input = document.getElementById('beta-key');
+    const val = input.value.trim();
+    if (val === 'TrySessionSweep2026') {
+      document.getElementById('key-gate').style.display = 'none';
+      document.getElementById('download-unlocked').style.display = 'block';
+      sessionStorage.setItem('beta-unlocked', '1');
+    } else {
+      document.getElementById('key-error').style.display = 'block';
+      input.focus();
+    }
+  }
+
+  // Also allow pressing Enter in the input field
+  document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('beta-key').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') unlockBeta();
+    });
+
+    // Restore unlocked state if already validated this session
+    if (sessionStorage.getItem('beta-unlocked') === '1') {
+      document.getElementById('key-gate').style.display = 'none';
+      document.getElementById('download-unlocked').style.display = 'block';
+    }
+  });
 </script>
 
 </body>

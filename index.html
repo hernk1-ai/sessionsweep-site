@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SessionSweep — Find what's eating your drive</title>
+  <meta name="description" content="SessionSweep scans your Mac and shows exactly where your storage went — sample libraries, plugin data, duplicate exports — so you know what's safe to clean." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f12;
+      --surface:   #151820;
+      --border:    #232733;
+      --teal:      #2dd4bf;
+      --teal-dim:  #1a9e8f;
+      --text:      #f0f2f5;
+      --muted:     #8b92a5;
+      --caption:   #555e72;
+      --radius:    12px;
+      --max:       860px;
+      --display:   'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Nav ── */
+    nav {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    nav .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .wordmark {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .wordmark span { color: var(--teal); }
+    .nav-cta {
+      background: var(--teal);
+      color: #000;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 8px 18px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .nav-cta:hover { background: var(--teal-dim); }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 96px 0 72px;
+      text-align: center;
+    }
+    .beta-pill {
+      display: inline-block;
+      background: rgba(45, 212, 191, 0.12);
+      color: var(--teal);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 100px;
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      max-width: 700px;
+      margin: 0 auto 20px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      color: var(--teal);
+    }
+    .hero p {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--teal);
+      color: #000;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 13px 28px;
+      border-radius: 10px;
+      text-decoration: none;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--teal-dim); transform: translateY(-1px); }
+    .btn-primary svg { flex-shrink: 0; }
+    .platform-note {
+      font-size: 0.8rem;
+      color: var(--caption);
+    }
+
+    /* ── Screenshot ── */
+    .screenshot-wrap {
+      margin: 56px 0 80px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+    }
+    .screenshot-bar {
+      background: #1e2230;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .screenshot-title {
+      flex: 1;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--caption);
+      margin-left: -46px;
+    }
+    .screenshot-body {
+      padding: 32px;
+    }
+    /* Simulated app UI */
+    .sim-headline {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .sim-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .sim-time {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .sim-card {
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+    }
+    .sim-card-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .sim-bar-wrap {
+      height: 22px;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 16px;
+      gap: 1px;
+    }
+    .sim-bar-seg { height: 100%; }
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 24px;
+    }
+    .sim-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .sim-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .sim-label { color: var(--text); flex: 1; }
+    .sim-size { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sim-pct { color: var(--caption); width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .sim-dup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .sim-dup-title { font-size: 0.9rem; font-weight: 600; }
+    .sim-dup-reclaim { color: var(--teal); font-size: 0.85rem; font-weight: 600; }
+    .sim-dup-item {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+    }
+    .sim-dup-name {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+    .sim-dup-name span:first-child { color: var(--text); font-weight: 500; }
+    .sim-dup-name span:last-child { color: var(--muted); }
+    .sim-dup-path {
+      font-size: 0.72rem;
+      color: var(--caption);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0;
+    }
+
+    /* ── Features ── */
+    .features {
+      padding: 80px 0;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 2px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-top: 48px;
+    }
+    .feature {
+      background: var(--bg);
+      padding: 32px 28px;
+    }
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      color: var(--teal);
+      margin-bottom: 16px;
+    }
+    .feature h3 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+    .feature p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 12px;
+    }
+    .section-headline {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      line-height: 1.18;
+    }
+
+    /* ── Quote ── */
+    .quote-section {
+      padding: 80px 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    blockquote {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    blockquote em {
+      font-style: normal;
+      color: var(--teal);
+    }
+    .quote-attr {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.82rem;
+      color: var(--caption);
+    }
+
+    /* ── Getting started ── */
+    .setup {
+      padding: 80px 0;
+    }
+    .steps {
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 0 20px;
+      position: relative;
+    }
+    .step:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 23px;
+      top: 48px;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+    }
+    .step-num {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--teal);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .step-body {
+      padding: 10px 0 40px;
+    }
+    .step-body h3 {
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+    .step-body p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .step-body code {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-size: 0.82rem;
+      color: var(--teal);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    /* ── Beta note ── */
+    .beta-note {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-top: 40px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .beta-note strong { color: var(--text); }
+
+    /* ── Email stub ── */
+    .email-section {
+      padding: 80px 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .email-box {
+      max-width: 480px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .email-box h2 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      margin-bottom: 10px;
+    }
+    .email-box p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .email-form {
+      display: flex;
+      gap: 8px;
+    }
+    .email-form input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+      font-family: inherit;
+    }
+    .email-form input::placeholder { color: var(--caption); }
+    .email-form input:focus { border-color: var(--teal); }
+    .email-form button {
+      background: var(--teal);
+      color: #000;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 11px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .email-form button:hover { background: var(--teal-dim); }
+    .email-note {
+      font-size: 0.75rem;
+      color: var(--caption);
+      margin-top: 10px;
+    }
+
+    /* ── Download CTA ── */
+    .download-section {
+      padding: 96px 0;
+      text-align: center;
+    }
+    .download-section h2 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+    .download-section p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 36px;
+    }
+    .download-meta {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--caption);
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+    }
+    footer .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .footer-left {
+      font-size: 0.82rem;
+      color: var(--caption);
+    }
+    .footer-left a { color: var(--teal); text-decoration: none; }
+    .footer-right {
+      font-size: 0.78rem;
+      color: var(--caption);
+      max-width: 380px;
+      text-align: right;
+      line-height: 1.5;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 680px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .email-form { flex-direction: column; }
+      .footer-right { text-align: left; max-width: 100%; }
+      .sim-grid { grid-template-columns: 1fr; }
+      .screenshot-body { padding: 20px; }
+      .sim-headline { font-size: 1.8rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav>
+  <div class="container">
+    <a href="/" class="wordmark">Session<span>Sweep</span></a>
+    <a href="#download" class="nav-cta">Download Beta</a>
+  </div>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="container">
+    <div class="beta-pill">Private Beta</div>
+    <h1>Your drive was clean once.<br><em>Let's find out what happened.</em></h1>
+    <p>SessionSweep scans your Mac and shows exactly where your storage went — sample libraries, plugin data, duplicate exports, forgotten installers. Built for producers and engineers, not general audiences.</p>
+    <div class="hero-actions">
+      <a href="#download" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M8 1v9M4 7l4 4 4-4M2 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Download for Mac
+      </a>
+    </div>
+    <p class="platform-note" style="margin-top:14px;">macOS 13 or later &nbsp;·&nbsp; Free during beta</p>
+  </div>
+</section>
+
+<!-- ── Simulated screenshot ── -->
+<div class="container">
+  <div class="screenshot-wrap">
+    <div class="screenshot-bar">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+      <span class="screenshot-title">SessionSweep</span>
+    </div>
+    <div class="screenshot-body">
+      <div class="sim-headline">272.64 GB</div>
+      <div class="sim-sub">across 325,187 items in /</div>
+      <div class="sim-time">Scan completed in 106 seconds.</div>
+
+      <div class="sim-card">
+        <div class="sim-card-title">What's filling your drive</div>
+        <div class="sim-bar-wrap">
+          <div class="sim-bar-seg" style="width:25%;background:#3b82f6;"></div>
+          <div class="sim-bar-seg" style="width:20%;background:#6366f1;"></div>
+          <div class="sim-bar-seg" style="width:15%;background:#92400e;"></div>
+          <div class="sim-bar-seg" style="width:13%;background:#10b981;"></div>
+          <div class="sim-bar-seg" style="width:8%;background:#f97316;"></div>
+          <div class="sim-bar-seg" style="width:7%;background:#6b7280;"></div>
+          <div class="sim-bar-seg" style="width:5%;background:#06b6d4;"></div>
+          <div class="sim-bar-seg" style="width:4%;background:#a855f7;"></div>
+          <div class="sim-bar-seg" style="width:3%;background:#ec4899;"></div>
+        </div>
+        <div class="sim-grid">
+          <div class="sim-row"><div class="sim-dot" style="background:#3b82f6"></div><span class="sim-label">Plugin Data</span><span class="sim-size">69.09 GB</span><span class="sim-pct">25%</span></div>
+          <div class="sim-row"><div class="sim-dot" style="background:#6366f1"></div><span class="sim-label">Plugins</span><span class="sim-size">55.18 GB</span><span class="sim-pct">20%</span></div>
+          <div class="sim-row"><div class="sim-dot" style="background:#92400e"></div><span class="sim-label">Applications</span><span class="sim-size">41.57 GB</span><span class="sim-pct">15%</span></div>
+          <div class="sim-row"><div class="sim-dot" style="background:#10b981"></div><span class="sim-label">Sample Libraries</span><span class="sim-size">36.52 GB</span><span class="sim-pct">13%</span></div>
+          <div class="sim-row"><div class="sim-dot" style="background:#f97316"></div><span class="sim-label">Media</span><span class="sim-size">21.65 GB</span><span class="sim-pct">8%</span></div>
+          <div class="sim-row"><div class="sim-dot" style="background:#6b7280"></div><span class="sim-label">Other</span><span class="sim-size">19.90 GB</span><span class="sim-pct">7%</span></div>
+        </div>
+      </div>
+
+      <div class="sim-card">
+        <div class="sim-dup-header">
+          <span class="sim-dup-title">Duplicate files</span>
+          <span class="sim-dup-reclaim">6.82 GB reclaimable</span>
+        </div>
+        <div class="sim-dup-item">
+          <div class="sim-dup-name"><span>K4IR.nkx ×3</span><span>774.1 MB reclaimable</span></div>
+          <div class="sim-dup-path">/Library/Application Support/Native Instruments/Kontakt 7/Presets/Effects/Convolution/K4IR.nkx</div>
+          <div class="sim-dup-path">/Library/Application Support/Native Instruments/Kontakt 8/Presets/Effects/Convolution/K4IR.nkx</div>
+        </div>
+        <div class="sim-dup-item">
+          <div class="sim-dup-name"><span>Blue Moon 3.wav ×3</span><span>94.5 MB reclaimable</span></div>
+          <div class="sim-dup-path">/Users/krishernholm/Mirror/3HawksPro/January 2025/Blue Moon Project/Blue Moon 3.wav</div>
+          <div class="sim-dup-path">/Users/krishernholm/Mirror/3HawksPro/To Release/My Style/Blue Moon 3.wav</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider" />
+
+<!-- ── Features ── -->
+<section class="features">
+  <div class="container">
+    <div class="section-label">What it does</div>
+    <div class="section-headline">Your storage, explained<br>in terms you recognize.</div>
+    <div class="features-grid">
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>
+        </svg>
+        <h3>Categories you actually know</h3>
+        <p>Plugin Data, Sample Libraries, Projects, Bounce Exports, Installers. Not "miscellaneous files." The breakdown matches how you think about your drive.</p>
+      </div>
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h18M3 6h18M3 18h12"/><path d="M19 15l3 3-3 3"/>
+        </svg>
+        <h3>Drill into what's actually large</h3>
+        <p>Click any folder to see inside it, proportionally. Library → Audio → Plug-Ins → VST3. Every level reconciles to its parent — no double counting, no surprises.</p>
+      </div>
+      <div class="feature">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3"/><path d="M16 3H8v8h8V3z"/>
+        </svg>
+        <h3>Find duplicates without the risk</h3>
+        <p>Byte-identical files across your drive, found with a three-stage hash cascade. Two tiers: confident duplicates with matching names, and identical-content files flagged separately for review. Nothing is pre-selected.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- ── Quote ── -->
+<section class="quote-section">
+  <div class="container">
+    <blockquote>
+      "I cleaned my drive by hand. Thought I was done. SessionSweep ran and found <em>30GB more</em> — including a plugin company I stopped using two years ago still sitting at 17GB."
+    </blockquote>
+    <p class="quote-attr">Kris Hernholm &nbsp;·&nbsp; Producer / Engineer &nbsp;·&nbsp; SessionSweep founder</p>
+  </div>
+</section>
+
+<!-- ── Getting started ── -->
+<section class="setup">
+  <div class="container">
+    <div class="section-label">Getting started</div>
+    <div class="section-headline">Open and scanning<br>in under two minutes.</div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>Download and install</h3>
+          <p>Open the <code>.dmg</code>, drag SessionSweep to your Applications folder. Done.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Allow it to open</h3>
+          <p>Because SessionSweep is in beta and not yet on the Mac App Store, macOS will ask you to confirm. Go to <code>System Settings → Privacy & Security</code> and click <strong>Open Anyway</strong>. You'll only see this once.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h3>Pick a folder and scan</h3>
+          <p>Click <strong>Choose Folder & Scan</strong> and point it at your projects folder, your home folder, or your whole startup disk. The scan is completely read-only — SessionSweep cannot move, delete, or change any file. It only looks.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h3>Tell us what you found</h3>
+          <p>Fill out the short feedback form linked in the app. What surprised you, what confused you, and what you'd trust the tool to do next is exactly what shapes the next version.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="beta-note">
+      <strong>This is a read-only beta.</strong> The scan, categorization, and duplicate detection are fully working. The ability to move files to Trash is coming in the next release — and your feedback from this version is what decides how it gets built.
+    </div>
+  </div>
+</section>
+
+<!-- ── Email stub ── -->
+<section class="email-section" id="notify">
+  <div class="container">
+    <div class="email-box">
+      <h2>Stay in the loop.</h2>
+      <p>Get notified when the cleanup features ship and when SessionSweep opens to more users.</p>
+      <form class="email-form" onsubmit="handleEmail(event)">
+        <input type="email" placeholder="your@email.com" required autocomplete="email" />
+        <button type="submit">Notify me</button>
+      </form>
+      <p class="email-note">No spam. One email when it matters.</p>
+      <p id="email-confirm" style="display:none;margin-top:12px;font-size:0.85rem;color:var(--teal);">✓ You're on the list.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Download CTA ── -->
+<section class="download-section" id="download">
+  <div class="container">
+    <h2>Ready to see what's on your drive?</h2>
+    <p>Free during the beta. macOS 13 or later required.</p>
+    <a href="/SessionSweep-beta.dmg" class="btn-primary" style="display:inline-flex;">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M8 1v9M4 7l4 4 4-4M2 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Download SessionSweep Beta
+    </a>
+    <p class="download-meta">macOS 13 Ventura or later &nbsp;·&nbsp; Apple Silicon + Intel &nbsp;·&nbsp; Free</p>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="container">
+    <div class="footer-left">
+      <a href="/" class="wordmark" style="font-size:1rem;">Session<span>Sweep</span></a><br />
+      <span style="margin-top:4px;display:block;">Built by Kris Hernholm &nbsp;·&nbsp; <a href="mailto:kris@sessionsweep.com">kris@sessionsweep.com</a></span>
+    </div>
+    <div class="footer-right">
+      Beta software. Use on your own machine. Not responsible for decisions made based on scan results — always verify before deleting anything.
+    </div>
+  </div>
+</footer>
+
+<script>
+  function handleEmail(e) {
+    e.preventDefault();
+    // TODO: wire to Mailchimp / ConvertKit / Supabase when ready
+    // For now, stub confirms to the user
+    e.target.style.display = 'none';
+    document.getElementById('email-confirm').style.display = 'block';
+  }
+</script>
+
+</body>
+</html>

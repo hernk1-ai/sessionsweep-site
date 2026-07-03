@@ -1,0 +1,27 @@
+{
+  "name": "sessionsweep-site",
+  "version": "1.0.0",
+  "description": "SessionSweep landing page with Vercel Speed Insights",
+  "main": "index.js",
+  "scripts": {
+    "build": "esbuild speed-insights.js --bundle --minify --outfile=dist/speed-insights.min.js --format=iife",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hernk1-ai/sessionsweep-site.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/hernk1-ai/sessionsweep-site/issues"
+  },
+  "homepage": "https://github.com/hernk1-ai/sessionsweep-site#readme",
+  "dependencies": {
+    "@vercel/speed-insights": "^2.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}
